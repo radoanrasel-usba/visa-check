@@ -164,12 +164,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
 
             <h2 className="font-display text-3xl xl:text-[2.5rem] font-bold tracking-tight text-white leading-[1.15] drop-shadow-md max-w-xl">
-              Seamless Passenger Document Verification Across International Stations
+              Passenger Document Verification
             </h2>
-
-            <p className="text-sm text-slate-200/85 max-w-lg leading-relaxed">
-              Standardized check-in counter reference manual covering entry rules, visa specimens, transit conditions, and regulatory advisories.
-            </p>
           </div>
 
           {/* Hairline Enterprise Telemetry Strip */}
