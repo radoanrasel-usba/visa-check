@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'radoanrasel112233@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidCountry(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'region', 'capital', 'locationSummary',
+        'majorCities', 'airports', 'visaCategories', 'verificationLinks',
+        'order', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'name', 'region', 'capital', 'bannerImage', 'locationSummary',
+        'majorCities', 'airports', 'visaCategories', 'verificationLinks',
+        'order', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidString(data.name, 2, 100) &&
+      data.region in [
+        'Southeast Asia', 'East Asia', 'Middle East', 'South Asia',
+        'Europe', 'North America', 'Africa', 'Oceania', 'Other'
+      ] &&
+      isValidString(data.capital, 1, 100) &&
+      (!('bannerImage' in data) || (data.bannerImage is string && data.bannerImage.size() <= 400000)) &&
+      data.locationSummary is list && data.locationSummary.size() <= 15 &&
+      (data.locationSummary.size() == 0 || data.locationSummary[0] is string) &&
+      data.majorCities is list && data.majorCities.size() <= 20 &&
+      (data.majorCities.size() == 0 || data.majorCities[0] is string) &&
+      data.airports is list && data.airports.size() <= 20 &&
+      (data.airports.size() == 0 || data.airports[0] is map) &&
+      data.visaCategories is list && data.visaCategories.size() <= 30 &&
+      (data.visaCategories.size() == 0 || data.visaCategories[0] is map) &&
+      data.verificationLinks is list && data.verificationLinks.size() <= 15 &&
+      (data.verificationLinks.size() == 0 || data.verificationLinks[0] is map) &&
+      data.order is number && data.order >= 0 && data.order <= 1000 &&
+      isValidString(data.updatedBy, 1, 120) &&
+      data.updatedByUid == request.auth.uid &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'id', 'uid', 'staffName', 'usbaId', 'role', 'action', 'target', 'details', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'uid', 'staffName', 'usbaId', 'role', 'action', 'target', 'details', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.uid == request.auth.uid &&
+      isValidString(data.staffName, 1, 120) &&
+      isValidString(data.usbaId, 1, 40) &&
+      data.role in ['staff', 'admin', 'super_admin'] &&
+      isValidString(data.action, 2, 60) &&
+      isValidString(data.target, 0, 200) &&
+      isValidString(data.details, 0, 500) &&
+      data.createdAt == request.time;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll([
+        'id', 'uid', 'staffName', 'usbaId', 'page', 'countryId', 'countryName', 'durationSeconds', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'uid', 'staffName', 'usbaId', 'page', 'countryId', 'countryName', 'durationSeconds', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.uid == request.auth.uid &&
+      isValidString(data.staffName, 1, 120) &&
+      isValidString(data.usbaId, 1, 40) &&
+      isValidString(data.page, 1, 100) &&
+      isValidString(data.countryId, 0, 64) &&
+      isValidString(data.countryName, 0, 100) &&
+      data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+      data.createdAt == request.time;
+    }
+
+    function isValidBackupSnapshot(data) {
+      return data.keys().hasAll([
+        'id', 'uid', 'triggerType', 'createdByName', 'createdByUsbaId', 'countryCount', 'countriesData', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'id', 'uid', 'triggerType', 'createdByName', 'createdByUsbaId', 'countryCount', 'countriesData', 'createdAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.uid == request.auth.uid &&
+      data.triggerType in ['AUTO_6H', 'MANUAL', 'PRE_RESTORE'] &&
+      isValidString(data.createdByName, 1, 120) &&
+      isValidString(data.createdByUsbaId, 1, 40) &&
+      data.countryCount is number && data.countryCount >= 0 && data.countryCount <= 300 &&
+      data.countriesData is list && data.countriesData.size() <= 300 &&
+      data.createdAt == request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'staffName', 'role', 'grantedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'staffName', 'role', 'grantedAt']) &&
+      isValidId(data.uid) &&
+      isValidString(data.email, 3, 160) &&
+      isValidString(data.staffName, 1, 120) &&
+      data.role in ['admin', 'super_admin'] &&
+      data.grantedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Country manual documents: authenticated airline staff can read, admins can write
+    match /manual_countries/{countryId} {
+      allow get: if isValidId(countryId) && isSignedIn() && (resource == null || resource.data.order >= 0);
+      allow list: if isSignedIn() && resource.data.order >= 0;
+      allow create: if isSignedIn() && isValidId(countryId) && isValidCountry(incoming()) &&
+        incoming().id == countryId && incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(countryId) && isValidCountry(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'region', 'capital', 'bannerImage', 'locationSummary',
+          'majorCities', 'airports', 'visaCategories', 'verificationLinks',
+          'order', 'updatedBy', 'updatedByUid', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(countryId) && isAdmin();
+    }
+
+    // Audit Logs: immutable append-only log; users can create/list their own, admins can read all
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().id == logId;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Analytics Events: append-only engagement telemetry; admins can read all, users can log & view own
+    match /analytics_events/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(eventId) && isValidAnalyticsEvent(incoming()) && incoming().id == eventId;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Backups: automated 6-hour & manual snapshots managed by admins / super admins
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(backupId) && isValidBackupSnapshot(incoming()) &&
+        incoming().id == backupId && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(backupId) && isAdmin();
+    }
+
+    // Admin registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == userId;
+      allow update: if isValidId(userId) && isAdmin() && isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'staffName', 'role', 'grantedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Test connection doc used by SDK verification check
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+  }
+}

@@ -1,0 +1,328 @@
+{
+  "entities": {
+    "CountryManual": {
+      "title": "CountryManual",
+      "description": "Country-specific visa and travel document verification guidelines for US-Bangla Airlines check-in staff.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique slug identifier for the country",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Country display name",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "region": {
+          "type": "string",
+          "description": "Geographic region grouping",
+          "enum": [
+            "Southeast Asia",
+            "East Asia",
+            "Middle East",
+            "South Asia",
+            "Europe",
+            "North America",
+            "Africa",
+            "Oceania",
+            "Other"
+          ],
+          "maxLength": 50
+        },
+        "capital": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "bannerImage": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "locationSummary": {
+          "type": "array",
+          "description": "Bullet points describing location and borders"
+        },
+        "majorCities": {
+          "type": "array",
+          "description": "List of major cities"
+        },
+        "airports": {
+          "type": "array",
+          "description": "Main international airports with IATA codes"
+        },
+        "visaCategories": {
+          "type": "array",
+          "description": "Visa categories, checklists, notes, alerts, and specimen images"
+        },
+        "verificationLinks": {
+          "type": "array",
+          "description": "Official government visa verification portal URLs"
+        },
+        "order": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "region",
+        "capital",
+        "locationSummary",
+        "majorCities",
+        "airports",
+        "visaCategories",
+        "verificationLinks",
+        "order",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable activity and login/logout audit record visible to Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "usbaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["staff", "admin", "super_admin"],
+          "maxLength": 20
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "staffName",
+        "usbaId",
+        "role",
+        "action",
+        "target",
+        "details",
+        "createdAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Page view and user engagement event for operational analytics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "staffName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "usbaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "page": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "countryId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "countryName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "staffName",
+        "usbaId",
+        "page",
+        "countryId",
+        "countryName",
+        "durationSeconds",
+        "createdAt"
+      ]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Automated 6-hour or manual snapshot of manual country data for Super Admin disaster recovery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "triggerType": {
+          "type": "string",
+          "enum": ["AUTO_6H", "MANUAL", "PRE_RESTORE"],
+          "maxLength": 20
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdByUsbaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "countryCount": {
+          "type": "number"
+        },
+        "countriesData": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "triggerType",
+        "createdByName",
+        "createdByUsbaId",
+        "countryCount",
+        "countriesData",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin/super-admin record keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "staffName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin"],
+          "maxLength": 20
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "staffName", "role", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/manual_countries/{countryId}": {
+      "schema": { "$ref": "#/entities/CountryManual" },
+      "description": "Country visa verification rules and sample document images."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Staff, Admin, and Super Admin login, logout, and edit audit trail."
+    },
+    "/analytics_events/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Page view and engagement metrics for the analytics dashboard."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "Scheduled 6-hour and manual snapshots for restore recovery."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory."
+    }
+  }
+}

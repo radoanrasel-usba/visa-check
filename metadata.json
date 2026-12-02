@@ -1,0 +1,8 @@
+{
+  "name": "US-Bangla Airlines Visa Verification Manual",
+  "description": "Internal operational manual for US-Bangla Airlines check-in and airport services staff to verify international passenger visas, travel documents, and country-specific entry requirements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
