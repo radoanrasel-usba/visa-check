@@ -23,6 +23,16 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email_verified == true;
     }
 
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'radoanrasel112233@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super_admin'
+        )
+      );
+    }
+
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.email == 'radoanrasel112233@gmail.com' ||
@@ -135,15 +145,19 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
-    // Country manual documents: authenticated airline staff can read, admins can write
+    // Country manual documents (non-PII reference manual):
+    // - Read: live real-time access for all check-in staff (with or without Google Sign-In)
+    // - Create / Update: Admins can add and edit content without deleting existing structured sections
+    // - Delete: Super Admin ONLY
     match /manual_countries/{countryId} {
-      allow get: if isValidId(countryId) && isSignedIn() && (resource == null || resource.data.order >= 0);
-      allow list: if isSignedIn() && resource.data.order >= 0;
+      allow get: if isValidId(countryId) && (resource == null || resource.data.order >= 0);
+      allow list: if resource.data.order >= 0;
       allow create: if isSignedIn() && isValidId(countryId) && isValidCountry(incoming()) &&
-        incoming().id == countryId && incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time && isAdmin();
+        incoming().id == countryId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
       allow update: if isSignedIn() && isValidId(countryId) && isValidCountry(incoming()) &&
-        isAdmin() &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
@@ -151,14 +165,22 @@ service cloud.firestore {
           'name', 'region', 'capital', 'bannerImage', 'locationSummary',
           'majorCities', 'airports', 'visaCategories', 'verificationLinks',
           'order', 'updatedBy', 'updatedByUid', 'updatedAt'
-        ]);
-      allow delete: if isSignedIn() && isValidId(countryId) && isAdmin();
+        ]) && (
+          isSuperAdmin() ||
+          (
+            isAdmin() &&
+            incoming().airports.size() >= existing().airports.size() &&
+            incoming().visaCategories.size() >= existing().visaCategories.size() &&
+            incoming().verificationLinks.size() >= existing().verificationLinks.size()
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(countryId) && isSuperAdmin();
     }
 
-    // Audit Logs: immutable append-only log; users can create/list their own, admins can read all
+    // Audit Logs: immutable append-only log; users can create/read their own, Super Admin reads all
     match /audit_logs/{logId} {
-      allow get: if isValidId(logId) && isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow get: if isValidId(logId) && isSignedIn() && (resource.data.uid == request.auth.uid || isSuperAdmin());
+      allow list: if isSignedIn() && (resource.data.uid == request.auth.uid || isSuperAdmin());
       allow create: if isSignedIn() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().id == logId;
       allow update: if false;
       allow delete: if false;
@@ -173,25 +195,27 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Backups: automated 6-hour & manual snapshots managed by admins / super admins
+    // Backups: automated 6-hour & manual snapshots; read/delete/restore strictly Super Admin ONLY
     match /backups/{backupId} {
-      allow get: if isValidId(backupId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(backupId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
       allow create: if isSignedIn() && isValidId(backupId) && isValidBackupSnapshot(incoming()) &&
         incoming().id == backupId && isAdmin();
       allow update: if false;
-      allow delete: if isValidId(backupId) && isAdmin();
+      allow delete: if isSignedIn() && isValidId(backupId) && isSuperAdmin();
     }
 
-    // Admin registry
+    // Admin registry: only Super Admin can list, grant, modify, or revoke roles (prevents self-escalation)
     match /admins/{userId} {
-      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(userId) && isAdmin() && isValidAdminUser(incoming()) && incoming().uid == userId;
-      allow update: if isValidId(userId) && isAdmin() && isValidAdminUser(incoming()) &&
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isValidAdminUser(incoming()) &&
+        incoming().uid == userId && isSuperAdmin();
+      allow update: if isSignedIn() && isValidId(userId) && isValidAdminUser(incoming()) &&
         incoming().uid == existing().uid &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'staffName', 'role', 'grantedAt']);
-      allow delete: if isValidId(userId) && isAdmin();
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'staffName', 'role', 'grantedAt']) &&
+        isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(userId) && isSuperAdmin();
     }
 
     // Test connection doc used by SDK verification check

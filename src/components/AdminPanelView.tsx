@@ -26,6 +26,7 @@ interface AdminPanelViewProps {
   onDeleteCountry: (countryId: string, countryName: string) => Promise<void>;
   staffName: string;
   hideTabs?: boolean;
+  canDelete?: boolean;
 }
 
 function createEmptyCountry(order: number, staffName: string): CountryManual {
@@ -64,9 +65,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onDeleteCountry,
   staffName,
   hideTabs = false,
+  canDelete = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'countries' | 'analytics'>('countries');
   const [editingCountry, setEditingCountry] = useState<CountryManual | null>(null);
+  const [originalCountry, setOriginalCountry] = useState<CountryManual | null>(null);
   const [isNewCountry, setIsNewCountry] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -75,6 +78,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
   const startCreateCountry = () => {
     setIsNewCountry(true);
+    setOriginalCountry(null);
     setErrorMsg('');
     setStatusMsg('');
     setEditingCountry(createEmptyCountry(countries.length + 1, staffName));
@@ -82,6 +86,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
   const startEditCountry = (country: CountryManual) => {
     setIsNewCountry(false);
+    setOriginalCountry(JSON.parse(JSON.stringify(country)) as CountryManual);
     setErrorMsg('');
     setStatusMsg('');
     setEditingCountry(JSON.parse(JSON.stringify(country)) as CountryManual);
@@ -136,11 +141,42 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       updatedBy: staffName,
     };
 
+    if (!canDelete && !isNewCountry && originalCountry) {
+      if (sanitized.airports.length < originalCountry.airports.length) {
+        setErrorMsg('Only Super Admin can delete existing airports. Please keep all saved airport entries.');
+        return;
+      }
+      if (sanitized.visaCategories.length < originalCountry.visaCategories.length) {
+        setErrorMsg('Only Super Admin can delete existing visa categories.');
+        return;
+      }
+      if (sanitized.verificationLinks.length < originalCountry.verificationLinks.length) {
+        setErrorMsg('Only Super Admin can delete existing verification links.');
+        return;
+      }
+      for (const origCat of originalCountry.visaCategories) {
+        const nextCat = sanitized.visaCategories.find((c) => c.id === origCat.id);
+        if (!nextCat) {
+          setErrorMsg('Only Super Admin can delete existing visa categories.');
+          return;
+        }
+        if (nextCat.notes.length < origCat.notes.length) {
+          setErrorMsg('Only Super Admin can delete existing notes or alerts.');
+          return;
+        }
+        if (nextCat.sampleImages.length < origCat.sampleImages.length) {
+          setErrorMsg('Only Super Admin can delete existing sample photos.');
+          return;
+        }
+      }
+    }
+
     setSaving(true);
     try {
       await onSaveCountry(sanitized, isNewCountry);
-      setStatusMsg(`Saved "${sanitized.name}" successfully.`);
+      setStatusMsg(`Saved "${sanitized.name}" to Firebase. All users will see this update immediately.`);
       setEditingCountry(null);
+      setOriginalCountry(null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save country.');
     } finally {
@@ -199,25 +235,27 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="inline-flex items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
             <button
               type="button"
+              data-btn-tone={activeTab === 'countries' ? 'primary' : undefined}
               onClick={() => setActiveTab('countries')}
               className={`px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold cursor-pointer ${
                 activeTab === 'countries'
-                  ? 'bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#0B3B82] text-white'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200'
               }`}
             >
               Country Content Manager
             </button>
             <button
               type="button"
+              data-btn-tone={activeTab === 'analytics' ? 'primary' : undefined}
               onClick={() => setActiveTab('analytics')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-md text-xs font-semibold cursor-pointer ${
                 activeTab === 'analytics'
-                  ? 'bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-300'
+                  ? 'bg-[#0B3B82] text-white'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200'
               }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
@@ -440,17 +478,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     }}
                     className="sm:col-span-4 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = editingCountry.airports.filter((_, idx) => idx !== i);
-                      setEditingCountry({ ...editingCountry, airports: next });
-                    }}
-                    aria-label="Remove airport"
-                    className="sm:col-span-1 p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg cursor-pointer justify-self-end"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {(canDelete || isNewCountry || i >= (originalCountry?.airports.length ?? 0)) && (
+                    <button
+                      type="button"
+                      data-btn-tone="danger"
+                      onClick={() => {
+                        const next = editingCountry.airports.filter((_, idx) => idx !== i);
+                        setEditingCountry({ ...editingCountry, airports: next });
+                      }}
+                      aria-label="Remove airport"
+                      className="sm:col-span-1 p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg cursor-pointer justify-self-end"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -502,17 +543,22 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     placeholder="Visa Category Title"
                     className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = editingCountry.visaCategories.filter((_, idx) => idx !== cIdx);
-                      setEditingCountry({ ...editingCountry, visaCategories: next });
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    Delete Section
-                  </button>
+                  {(canDelete ||
+                    isNewCountry ||
+                    !originalCountry?.visaCategories.some((oc) => oc.id === cat.id)) && (
+                    <button
+                      type="button"
+                      data-btn-tone="danger"
+                      onClick={() => {
+                        const next = editingCountry.visaCategories.filter((_, idx) => idx !== cIdx);
+                        setEditingCountry({ ...editingCountry, visaCategories: next });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete Section
+                    </button>
+                  )}
                 </div>
 
                 <div>
@@ -597,16 +643,23 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         }}
                         className="sm:col-span-6 px-2.5 py-2 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
                       />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const notes = cat.notes.filter((_, idx) => idx !== nIdx);
-                          updateCategory(cIdx, { notes });
-                        }}
-                        className="sm:col-span-1 p-2 text-red-600 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {(canDelete ||
+                        isNewCountry ||
+                        nIdx >=
+                          (originalCountry?.visaCategories.find((oc) => oc.id === cat.id)?.notes.length ?? 0)) && (
+                        <button
+                          type="button"
+                          data-btn-tone="danger"
+                          onClick={() => {
+                            const notes = cat.notes.filter((_, idx) => idx !== nIdx);
+                            updateCategory(cIdx, { notes });
+                          }}
+                          aria-label="Remove note"
+                          className="sm:col-span-1 p-2 rounded-lg text-red-600 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -658,17 +711,24 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               className="w-full px-2 py-1 rounded bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
                             />
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const imgs = cat.sampleImages.filter((_, idx) => idx !== iIdx);
-                              updateCategory(cIdx, { sampleImages: imgs });
-                            }}
-                            aria-label="Remove sample image"
-                            className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {(canDelete ||
+                            isNewCountry ||
+                            !originalCountry?.visaCategories
+                              .find((oc) => oc.id === cat.id)
+                              ?.sampleImages.some((oi) => oi.id === img.id)) && (
+                            <button
+                              type="button"
+                              data-btn-tone="danger"
+                              onClick={() => {
+                                const imgs = cat.sampleImages.filter((_, idx) => idx !== iIdx);
+                                updateCategory(cIdx, { sampleImages: imgs });
+                              }}
+                              aria-label="Remove sample image"
+                              className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -725,16 +785,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   }}
                   className="sm:col-span-7 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono"
                 />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = editingCountry.verificationLinks.filter((_, i) => i !== idx);
-                    setEditingCountry({ ...editingCountry, verificationLinks: next });
-                  }}
-                  className="sm:col-span-1 p-2 text-red-600 cursor-pointer justify-self-end"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {(canDelete || isNewCountry || idx >= (originalCountry?.verificationLinks.length ?? 0)) && (
+                  <button
+                    type="button"
+                    data-btn-tone="danger"
+                    onClick={() => {
+                      const next = editingCountry.verificationLinks.filter((_, i) => i !== idx);
+                      setEditingCountry({ ...editingCountry, verificationLinks: next });
+                    }}
+                    aria-label="Remove verification link"
+                    className="sm:col-span-1 p-2 rounded-lg text-red-600 cursor-pointer justify-self-end"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -761,11 +825,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         /* Country Management Table */
         <div className="bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Destination Manual Entries ({countries.length})
-            </h3>
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Destination Manual Entries ({countries.length})
+              </h3>
+              {!canDelete && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Admin permission: Add &amp; edit enabled · Only Super Admin can delete existing items.
+                </p>
+              )}
+            </div>
             <button
               type="button"
+              data-btn-tone="primary"
               onClick={startCreateCountry}
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[42px] rounded-lg bg-[#0B3B82] hover:bg-[#092E66] text-white text-xs font-semibold cursor-pointer"
             >
@@ -810,14 +882,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           <Edit3 className="w-3.5 h-3.5" />
                           Edit
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(country)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          Delete
-                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            data-btn-tone="danger"
+                            onClick={() => setDeleteTarget(country)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -828,8 +903,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
+      {/* Delete Confirmation Modal (Super Admin Only) */}
+      {canDelete && deleteTarget && (
         <div
           role="dialog"
           aria-modal="true"

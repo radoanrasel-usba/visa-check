@@ -141,78 +141,69 @@ function DashboardApp() {
     }
   }, []);
 
-  // Attach Firestore real-time listeners ONLY when auth is ready and user is authenticated
+  // Real-time Firestore listener for country manuals — active WITH OR WITHOUT Google Sign-In
+  // so every check-in staff member immediately sees admin edits without refreshing the page.
   useEffect(() => {
-    if (!authReady || !firebaseUser) return;
+    if (!authReady) return;
 
     const countriesQuery = query(
       collection(db, 'manual_countries'),
       where('order', '>=', 0),
-      orderBy('order', 'asc')
+      orderBy('order', 'asc'),
+      limit(200)
     );
     const unsubCountries = onSnapshot(
       countriesQuery,
       async (snapshot) => {
-        if (snapshot.empty && !seededOnceRef.current) {
-          seededOnceRef.current = true;
-          // Seed initial PDF countries to Firestore if owner/admin
-          try {
-            const batch = writeBatch(db);
-            for (const c of INITIAL_COUNTRIES) {
-              const ref = doc(db, 'manual_countries', c.id);
-              batch.set(ref, {
-                ...c,
-                updatedBy: staffSession?.name || firebaseUser.displayName || 'Manual Seed (v1.0)',
-                updatedByUid: firebaseUser.uid,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              });
+        if (snapshot.empty) {
+          if (firebaseUser && !seededOnceRef.current) {
+            seededOnceRef.current = true;
+            // Seed initial PDF countries to Firestore once when an authorized admin connects
+            try {
+              const batch = writeBatch(db);
+              for (const c of INITIAL_COUNTRIES) {
+                const ref = doc(db, 'manual_countries', c.id);
+                batch.set(ref, {
+                  ...c,
+                  updatedBy: staffSession?.name || firebaseUser.displayName || 'Manual Seed (v1.0)',
+                  updatedByUid: firebaseUser.uid,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp(),
+                });
+              }
+              await batch.commit();
+            } catch {
+              // Non-admin first visitor cannot seed; bundled INITIAL_COUNTRIES stays visible
             }
-            await batch.commit();
-          } catch {
-            // Non-admin first visitor cannot seed; local INITIAL_COUNTRIES remains active
           }
           return;
         }
-        if (!snapshot.empty) {
-          const loaded: CountryManual[] = snapshot.docs.map((d) => d.data() as CountryManual);
-          setCountries(loaded);
-        }
+        const loaded: CountryManual[] = snapshot.docs.map((d) => d.data() as CountryManual);
+        setCountries(loaded);
       },
       (error) => {
         handleFirestoreError(error, OperationType.LIST, 'manual_countries');
       }
     );
 
-    const isCloudAdmin =
-      firebaseUser.email === 'radoanrasel112233@gmail.com' ||
-      adminRole === 'admin' ||
-      adminRole === 'super_admin';
+    return () => {
+      unsubCountries();
+    };
+  }, [authReady, firebaseUser?.uid]);
+
+  // Attach authenticated Firestore real-time listeners for analytics, audit logs, and backups
+  useEffect(() => {
+    if (!authReady || !firebaseUser) return;
+
+    const isOwner = firebaseUser.email === 'radoanrasel112233@gmail.com';
+    const isCloudAdmin = isOwner || adminRole === 'admin' || adminRole === 'super_admin';
+    const isCloudSuperAdmin = isOwner || adminRole === 'super_admin';
 
     let unsubAudit: (() => void) | undefined;
     let unsubAnalytics: (() => void) | undefined;
     let unsubBackups: (() => void) | undefined;
 
     if (isCloudAdmin) {
-      const auditQuery = query(
-        collection(db, 'audit_logs'),
-        orderBy('createdAt', 'desc'),
-        limit(200)
-      );
-      unsubAudit = onSnapshot(
-        auditQuery,
-        (snap) => {
-          const items: AuditLogEntry[] = snap.docs.map((d) => {
-            const raw = d.data() as AuditLogEntry;
-            return { ...raw, createdAtMs: tsToMs(raw.createdAt) };
-          });
-          setAuditLogs(items);
-        },
-        () => {
-          // Graceful fallback if current Google account is not yet in /admins
-        }
-      );
-
       const analyticsQuery = query(
         collection(db, 'analytics_events'),
         orderBy('createdAt', 'desc'),
@@ -228,6 +219,27 @@ function DashboardApp() {
           setAnalyticsEvents(items);
         },
         () => {}
+      );
+    }
+
+    if (isCloudSuperAdmin) {
+      const auditQuery = query(
+        collection(db, 'audit_logs'),
+        orderBy('createdAt', 'desc'),
+        limit(200)
+      );
+      unsubAudit = onSnapshot(
+        auditQuery,
+        (snap) => {
+          const items: AuditLogEntry[] = snap.docs.map((d) => {
+            const raw = d.data() as AuditLogEntry;
+            return { ...raw, createdAtMs: tsToMs(raw.createdAt) };
+          });
+          setAuditLogs(items);
+        },
+        () => {
+          // Graceful fallback if current Google account is not yet granted super_admin in /admins
+        }
       );
 
       const backupsQuery = query(
@@ -253,12 +265,11 @@ function DashboardApp() {
     }
 
     return () => {
-      unsubCountries();
       if (unsubAudit) unsubAudit();
       if (unsubAnalytics) unsubAnalytics();
       if (unsubBackups) unsubBackups();
     };
-  }, [authReady, firebaseUser, adminRole, staffSession?.name]);
+  }, [authReady, firebaseUser, adminRole]);
 
   // Record Audit Activity (both local state and Firestore when authenticated)
   const recordAudit = useCallback(
@@ -469,17 +480,30 @@ function DashboardApp() {
       throw new Error('Admin session expired. Please re-authenticate.');
     }
 
-    // Update local state immediately
+    if (!firebaseUser) {
+      throw new Error(
+        'Firebase Google Account is not linked. Click "Sync Firebase" first so your changes save immediately for all users.'
+      );
+    }
+
+    const previousCountries = countries;
+    if (!isNew && adminRole !== 'super_admin') {
+      const existingCountry = previousCountries.find((c) => c.id === country.id);
+      if (
+        existingCountry &&
+        (country.airports.length < existingCountry.airports.length ||
+          country.visaCategories.length < existingCountry.visaCategories.length ||
+          country.verificationLinks.length < existingCountry.verificationLinks.length)
+      ) {
+        throw new Error('Only Super Admin can delete existing airports, visa categories, or links.');
+      }
+    }
+
+    // Optimistically update local state, then immediately persist to Firestore
     setCountries((prev) => {
       if (isNew) return [...prev, country];
       return prev.map((c) => (c.id === country.id ? country : c));
     });
-
-    if (!firebaseUser) {
-      throw new Error(
-        'Saved in current session, but Firebase Google Account is not linked. Click "Link Account" in Admin Access to persist to Firebase.'
-      );
-    }
 
     const docRef = doc(db, 'manual_countries', country.id);
     try {
@@ -508,6 +532,7 @@ function DashboardApp() {
         `${isNew ? 'Added' : 'Updated'} country guidelines for ${country.name}.`
       );
     } catch (error) {
+      setCountries(previousCountries);
       handleFirestoreError(error, isNew ? OperationType.CREATE : OperationType.UPDATE, `manual_countries/${country.id}`);
     }
   };
@@ -516,17 +541,21 @@ function DashboardApp() {
     if (!adminToken) {
       throw new Error('Admin session expired.');
     }
-
-    setCountries((prev) => prev.filter((c) => c.id !== countryId));
-
+    if (adminRole !== 'super_admin') {
+      throw new Error('Only Super Admin can delete countries or content.');
+    }
     if (!firebaseUser) {
       throw new Error('Firebase Google Account is not linked.');
     }
+
+    const previousCountries = countries;
+    setCountries((prev) => prev.filter((c) => c.id !== countryId));
 
     try {
       await deleteDoc(doc(db, 'manual_countries', countryId));
       await recordAudit('COUNTRY_DELETE', countryName, `Deleted country "${countryName}" (${countryId}).`);
     } catch (error) {
+      setCountries(previousCountries);
       handleFirestoreError(error, OperationType.DELETE, `manual_countries/${countryId}`);
     }
   };
@@ -589,7 +618,15 @@ function DashboardApp() {
     }
   };
 
-  const handleGrantCloudAdmin = async (uid: string, email: string, name: string) => {
+  const handleGrantCloudAdmin = async (
+    uid: string,
+    email: string,
+    name: string,
+    role: 'admin' | 'super_admin' = 'admin'
+  ) => {
+    if (adminRole !== 'super_admin') {
+      throw new Error('Only Super Admin can authorize admin accounts.');
+    }
     if (!firebaseUser) {
       throw new Error('Link Firebase Google Account first.');
     }
@@ -598,10 +635,14 @@ function DashboardApp() {
         uid,
         email,
         staffName: name,
-        role: 'admin',
+        role,
         grantedAt: serverTimestamp(),
       });
-      await recordAudit('ADMIN_GRANTED', email, `Authorized ${name} (${uid}) as Firebase admin.`);
+      await recordAudit(
+        'ADMIN_GRANTED',
+        email,
+        `Authorized ${name} (${uid}) as Firebase ${role === 'super_admin' ? 'Super Admin' : 'Admin (Add/Edit)'}.`
+      );
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `admins/${uid}`);
     }
@@ -953,6 +994,7 @@ function DashboardApp() {
                 onSaveCountry={handleSaveCountry}
                 onDeleteCountry={handleDeleteCountry}
                 staffName={staffSession.name}
+                canDelete={adminRole === 'super_admin'}
               />
             </motion.div>
           )}
