@@ -645,6 +645,7 @@ function DashboardApp() {
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0 md:justify-self-start">
             <button
               type="button"
+              data-no-btn-highlight="true"
               onClick={() => handleNavigate('country_list')}
               className="flex items-center gap-2.5 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
             >
@@ -666,31 +667,34 @@ function DashboardApp() {
           </div>
 
           {/* Zone 2: Concise Single-Line Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium md:justify-self-center">
+          <nav className="hidden md:flex items-center gap-2.5 lg:gap-3.5 text-xs lg:text-sm font-medium md:justify-self-center">
             <button
               type="button"
+              data-btn-tone={view === 'approval_info' ? 'primary' : undefined}
               onClick={() => handleNavigate('approval_info')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'approval_info'
-                  ? 'border-[#0B3B82] text-[#0B3B82] dark:border-blue-400 dark:text-blue-400 font-semibold'
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#0B3B82] text-white font-semibold'
+                  : 'bg-slate-50/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-[#0B3B82] dark:hover:text-sky-300'
               }`}
             >
               APPROVAL INFO
             </button>
             <button
               type="button"
+              data-btn-tone={view === 'country_list' || view === 'country_detail' ? 'primary' : undefined}
               onClick={() => handleNavigate('country_list')}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'country_list' || view === 'country_detail'
-                  ? 'border-[#0B3B82] text-[#0B3B82] dark:border-blue-400 dark:text-blue-400 font-semibold'
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#0B3B82] text-white font-semibold'
+                  : 'bg-slate-50/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-[#0B3B82] dark:hover:text-sky-300'
               }`}
             >
               COUNTRY WISE INFO
             </button>
             <button
               type="button"
+              data-btn-tone={view === 'admin_panel' || view === 'super_admin_panel' ? 'danger' : undefined}
               onClick={() => {
                 if (adminRole === 'super_admin') {
                   handleNavigate('super_admin_panel');
@@ -700,10 +704,10 @@ function DashboardApp() {
                   setAdminModalOpen(true);
                 }
               }}
-              className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 view === 'admin_panel' || view === 'super_admin_panel'
-                  ? 'border-[#D62828] text-[#D62828] dark:border-red-400 dark:text-red-400 font-semibold'
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#D62828] text-white font-semibold'
+                  : 'bg-slate-50/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800 hover:text-[#0B3B82] dark:hover:text-sky-300'
               }`}
             >
               {adminRole === 'super_admin'
@@ -718,6 +722,7 @@ function DashboardApp() {
           <div className="flex items-center gap-2 shrink-0 md:justify-self-end">
             <button
               type="button"
+              data-btn-tone="primary"
               onClick={handleStaffLogout}
               className="hidden md:inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -778,6 +783,7 @@ function DashboardApp() {
             </button>
             <button
               type="button"
+              data-btn-tone="danger"
               onClick={handleStaffLogout}
               className="w-full text-left px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-2 cursor-pointer"
             >
@@ -810,9 +816,10 @@ function DashboardApp() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
+              data-btn-tone={view === 'approval_info' ? 'primary' : undefined}
               onClick={() => handleNavigate('approval_info')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 view === 'approval_info'
@@ -826,6 +833,7 @@ function DashboardApp() {
 
             <button
               type="button"
+              data-btn-tone={view === 'country_list' || view === 'country_detail' ? 'primary' : undefined}
               onClick={() => handleNavigate('country_list')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                 view === 'country_list' || view === 'country_detail'
@@ -876,7 +884,12 @@ function DashboardApp() {
         {cloudBannerMsg && (
           <div className="px-4 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between">
             <span>{cloudBannerMsg}</span>
-            <button type="button" onClick={() => setCloudBannerMsg('')} className="cursor-pointer">
+            <button
+              type="button"
+              onClick={() => setCloudBannerMsg('')}
+              aria-label="Dismiss notice"
+              className="p-1 rounded-md cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>

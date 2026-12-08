@@ -75,9 +75,10 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
           {searchQuery && (
             <button
               type="button"
+              data-no-btn-highlight="true"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -86,7 +87,7 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
       </div>
 
       {/* Interactive Region Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter by region">
+      <div className="flex flex-wrap items-center gap-2.5" role="tablist" aria-label="Filter by region">
         {availableRegions.map((region) => {
           const isActive = selectedRegion === region;
           return (
@@ -95,6 +96,7 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
               type="button"
               role="tab"
               aria-selected={isActive}
+              data-btn-tone={isActive ? 'primary' : undefined}
               onClick={() => setSelectedRegion(region)}
               className={`px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
                 isActive
@@ -151,10 +153,11 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
                     <motion.button
                       key={country.id}
                       type="button"
+                      data-no-btn-highlight="true"
                       whileHover={{ y: -2 }}
                       transition={{ duration: 0.15 }}
                       onClick={() => onSelectCountry(country)}
-                      className="group text-left bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 hover:border-blue-700 dark:hover:border-blue-500 rounded-xl overflow-hidden shadow-sm transition-colors flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                      className="group text-left bg-white/95 dark:bg-slate-900/95 border-[1.5px] border-[#0B3B82]/35 dark:border-sky-400/35 hover:border-[#0B3B82] dark:hover:border-sky-300 rounded-xl overflow-hidden shadow-sm transition-colors flex flex-col cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                     >
                       {/* Country Banner */}
                       <div className="relative h-36 w-full bg-slate-800 overflow-hidden">
@@ -163,7 +166,7 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
                             src={country.bannerImage}
                             alt={country.name}
                             referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-115 transition-transform duration-300 ease-out will-change-transform"
                           />
                         ) : (
                           <div className="w-full h-full bg-gradient-to-br from-blue-950 to-slate-900 flex items-center justify-center">
@@ -202,7 +205,7 @@ export const CountryListView: React.FC<CountryListViewProps> = ({ countries, onS
                           <span className="text-slate-500 dark:text-slate-400 tabular-nums">
                             {country.visaCategories.length} Visa Categories
                           </span>
-                          <span className="inline-flex items-center gap-1 font-semibold text-blue-800 dark:text-blue-400 group-hover:translate-x-0.5 transition-transform">
+                          <span className="action-btn-highlight inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-50/90 dark:bg-slate-800 font-semibold text-[#0B3B82] dark:text-sky-300 group-hover:translate-x-0.5 transition-transform">
                             Open Manual
                             <ArrowRight className="w-3.5 h-3.5" />
                           </span>

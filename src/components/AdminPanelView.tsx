@@ -230,7 +230,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       {statusMsg && (
         <div className="px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-900 dark:text-emerald-200 flex items-center justify-between">
           <span>{statusMsg}</span>
-          <button type="button" onClick={() => setStatusMsg('')} className="cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setStatusMsg('')}
+            aria-label="Dismiss status message"
+            className="p-1 rounded-md cursor-pointer"
+          >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { CountryManual, SampleImage } from '../types';
 import { isSafeExternalUrl, isSafeImageUrl } from '../utils/imageCompressor';
+import { HoverZoomImage } from './HoverZoomImage';
 
 interface CountryDetailViewProps {
   country: CountryManual;
@@ -119,13 +120,14 @@ export const CountryDetailView: React.FC<CountryDetailViewProps> = ({ country, o
             </div>
           </div>
 
-          <div className="lg:col-span-5 relative min-h-[220px] bg-slate-900">
-            {isSafeImageUrl(country.bannerImage) ? (
-              <img
+          <div className="lg:col-span-5 relative min-h-[220px] bg-slate-900 overflow-hidden">
+            {country.bannerImage && isSafeImageUrl(country.bannerImage) ? (
+              <HoverZoomImage
                 src={country.bannerImage}
                 alt={`${country.name} reference`}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                fit="cover"
+                zoomScale={1.55}
+                containerClassName="w-full h-full min-h-[220px]"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-950 to-slate-900 text-blue-200 text-sm font-semibold">
@@ -156,6 +158,8 @@ export const CountryDetailView: React.FC<CountryDetailViewProps> = ({ country, o
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  data-action-btn="true"
+                  data-btn-tone="primary"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-lg bg-[#0B3B82] hover:bg-[#092E66] text-white text-xs font-semibold transition-colors whitespace-nowrap"
                 >
                   <span>{link.label}</span>
@@ -268,19 +272,25 @@ export const CountryDetailView: React.FC<CountryDetailViewProps> = ({ country, o
                       >
                         <button
                           type="button"
+                          data-no-btn-highlight="true"
                           onClick={() => setSelectedImage(img)}
-                          className="relative group w-full block cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+                          className="relative group w-full block cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
                         >
-                          <img
+                          <HoverZoomImage
                             src={img.url}
                             alt={img.caption}
-                            referrerPolicy="no-referrer"
-                            className="w-full max-h-64 object-contain bg-white dark:bg-slate-950 p-2"
-                          />
-                          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900/85 text-white text-xs font-medium opacity-90 group-hover:opacity-100">
-                            <ZoomIn className="w-3.5 h-3.5" />
-                            Zoom
-                          </span>
+                            fit="contain"
+                            zoomScale={2.5}
+                            containerClassName="w-full max-h-64 bg-white dark:bg-slate-950 p-2"
+                          >
+                            <span
+                              data-btn-tone="on-dark"
+                              className="action-btn-highlight absolute bottom-2 right-2 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900/90 text-white text-xs font-medium opacity-95 group-hover:opacity-100"
+                            >
+                              <ZoomIn className="w-3.5 h-3.5" />
+                              Zoom
+                            </span>
+                          </HoverZoomImage>
                         </button>
                         <p className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700">
                           {img.caption}

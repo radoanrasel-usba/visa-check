@@ -136,12 +136,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         <motion.button
           type="button"
+          data-btn-tone="on-dark"
           onClick={onToggleTheme}
           initial={shouldReduceMotion ? false : { opacity: 0, x: 14 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-medium bg-white/10 hover:bg-white/18 backdrop-blur-md text-white border border-white/20 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-medium bg-white/10 hover:bg-white/18 backdrop-blur-md text-white border border-sky-300/70 transition-colors cursor-pointer"
         >
           {isDark ? <Sun className="w-3.5 h-3.5 text-amber-300" /> : <Moon className="w-3.5 h-3.5 text-sky-300" />}
           <span className="whitespace-nowrap">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
@@ -383,9 +384,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                   <motion.button
                     type="submit"
+                    data-btn-tone="primary"
                     whileHover={shouldReduceMotion ? undefined : { y: -1 }}
                     whileTap={shouldReduceMotion ? undefined : { scale: 0.99 }}
-                    className="group relative overflow-hidden w-full min-h-[48px] mt-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0B3B82] via-[#0F4FA8] to-[#08306B] hover:from-[#092E66] hover:to-[#0B3B82] text-white text-sm font-semibold tracking-[0.12em] shadow-[0_12px_28px_-8px_rgba(11,59,130,0.65),inset_0_1px_0_rgba(255,255,255,0.2)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-700"
+                    className="group relative overflow-hidden w-full min-h-[48px] mt-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0B3B82] via-[#0F4FA8] to-[#08306B] hover:from-[#092E66] hover:to-[#0B3B82] text-white text-sm font-semibold tracking-[0.12em] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-700"
                   >
                     {!shouldReduceMotion && (
                       <motion.span
@@ -423,7 +425,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       type="button"
                       onClick={onConnectCloud}
                       disabled={isConnectingCloud}
-                      className="text-xs font-semibold text-[#0B3B82] dark:text-sky-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+                      className="px-2.5 py-1.5 rounded-lg bg-blue-50/90 dark:bg-sky-950/60 hover:bg-blue-100 dark:hover:bg-sky-900/70 text-xs font-semibold text-[#0B3B82] dark:text-sky-300 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
                     >
                       {isConnectingCloud ? 'Connecting...' : 'Link Google Sync'}
                     </button>

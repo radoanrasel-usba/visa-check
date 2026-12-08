@@ -23,17 +23,18 @@ export const ApprovalInfoView: React.FC = () => {
         <div
           role="tablist"
           aria-label="Approval Information Pages"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-lg border border-slate-200 dark:border-slate-700"
+          className="inline-flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800/90 rounded-lg border border-slate-200 dark:border-slate-700"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeSubPage === 'approval'}
+            data-btn-tone={activeSubPage === 'approval' ? 'primary' : undefined}
             onClick={() => setActiveSubPage('approval')}
             className={`px-3.5 py-2 min-h-[40px] text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubPage === 'approval'
-                ? 'bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-300 shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#0B3B82] text-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             1. APPROVAL PAGE
@@ -42,11 +43,12 @@ export const ApprovalInfoView: React.FC = () => {
             type="button"
             role="tab"
             aria-selected={activeSubPage === 'purpose'}
+            data-btn-tone={activeSubPage === 'purpose' ? 'primary' : undefined}
             onClick={() => setActiveSubPage('purpose')}
             className={`px-3.5 py-2 min-h-[40px] text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubPage === 'purpose'
-                ? 'bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-300 shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#0B3B82] text-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             2. PURPOSE & OBJECTIVE
@@ -55,11 +57,12 @@ export const ApprovalInfoView: React.FC = () => {
             type="button"
             role="tab"
             aria-selected={activeSubPage === 'guidelines'}
+            data-btn-tone={activeSubPage === 'guidelines' ? 'primary' : undefined}
             onClick={() => setActiveSubPage('guidelines')}
             className={`px-3.5 py-2 min-h-[40px] text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubPage === 'guidelines'
-                ? 'bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-300 shadow-sm'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-[#0B3B82] text-white'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             General Guidelines & Disclaimer
@@ -312,8 +315,9 @@ export const ApprovalInfoView: React.FC = () => {
                 />
                 <button
                   type="button"
+                  data-btn-tone="on-dark"
                   onClick={() => setLightboxOpen(true)}
-                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/85 text-white text-xs font-medium hover:bg-slate-900 transition-colors cursor-pointer"
+                  className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/90 text-white text-xs font-medium hover:bg-slate-900 transition-colors cursor-pointer"
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                   Inspect Specimen

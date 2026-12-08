@@ -39,6 +39,99 @@
   animation: gradient-shimmer 4.5s ease-in-out infinite;
 }
 
+/* Action Button Highlight Border Marks — Day Mode (Light) */
+button:not([data-no-btn-highlight="true"]):not(:disabled),
+a[data-action-btn="true"],
+.action-btn-highlight {
+  box-shadow: 0 0 0 1.5px rgba(11, 59, 130, 0.78), 0 1px 4px rgba(11, 59, 130, 0.16);
+  transition: box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+button:not([data-no-btn-highlight="true"]):not(:disabled):hover,
+a[data-action-btn="true"]:hover,
+.group:hover .action-btn-highlight {
+  box-shadow: 0 0 0 2px rgba(0, 134, 191, 0.98), 0 3px 10px rgba(11, 59, 130, 0.26);
+}
+
+button:not([data-no-btn-highlight="true"]):disabled {
+  box-shadow: 0 0 0 1.5px rgba(11, 59, 130, 0.35);
+}
+
+button[data-btn-tone="primary"]:not(:disabled),
+a[data-action-btn="true"][data-btn-tone="primary"] {
+  box-shadow: inset 0 0 0 1px rgba(186, 230, 253, 0.6), 0 0 0 2px rgba(0, 134, 191, 0.95), 0 4px 12px rgba(11, 59, 130, 0.3);
+}
+
+button[data-btn-tone="primary"]:not(:disabled):hover,
+a[data-action-btn="true"][data-btn-tone="primary"]:hover {
+  box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.85), 0 0 0 2.5px rgba(56, 189, 248, 1), 0 5px 16px rgba(11, 59, 130, 0.36);
+}
+
+button[data-btn-tone="on-dark"]:not(:disabled),
+.action-btn-highlight[data-btn-tone="on-dark"] {
+  box-shadow: 0 0 0 1.5px rgba(125, 211, 252, 0.92), 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+button[data-btn-tone="on-dark"]:not(:disabled):hover,
+.group:hover .action-btn-highlight[data-btn-tone="on-dark"] {
+  box-shadow: 0 0 0 2px rgba(224, 242, 254, 1), 0 0 16px rgba(56, 189, 248, 0.45);
+}
+
+button[data-btn-tone="danger"]:not(:disabled) {
+  box-shadow: 0 0 0 1.5px rgba(214, 40, 40, 0.85), 0 2px 6px rgba(214, 40, 40, 0.2);
+}
+
+button[data-btn-tone="danger"]:not(:disabled):hover {
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 1), 0 3px 10px rgba(214, 40, 40, 0.32);
+}
+
+/* Action Button Highlight Border Marks — Night Mode (Dark) */
+.dark button:not([data-no-btn-highlight="true"]):not(:disabled),
+.dark a[data-action-btn="true"],
+.dark .action-btn-highlight {
+  box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.78), 0 0 10px rgba(56, 189, 248, 0.18);
+}
+
+.dark button:not([data-no-btn-highlight="true"]):not(:disabled):hover,
+.dark a[data-action-btn="true"]:hover,
+.dark .group:hover .action-btn-highlight {
+  box-shadow: 0 0 0 2px rgba(125, 211, 252, 1), 0 0 15px rgba(56, 189, 248, 0.36);
+}
+
+.dark button:not([data-no-btn-highlight="true"]):disabled {
+  box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.34);
+}
+
+.dark button[data-btn-tone="primary"]:not(:disabled),
+.dark a[data-action-btn="true"][data-btn-tone="primary"] {
+  box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.45), 0 0 0 2px rgba(125, 211, 252, 0.96), 0 0 16px rgba(56, 189, 248, 0.36);
+}
+
+.dark button[data-btn-tone="primary"]:not(:disabled):hover,
+.dark a[data-action-btn="true"][data-btn-tone="primary"]:hover {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), 0 0 0 2.5px rgba(186, 230, 253, 1), 0 0 20px rgba(56, 189, 248, 0.5);
+}
+
+.dark button[data-btn-tone="danger"]:not(:disabled) {
+  box-shadow: 0 0 0 1.5px rgba(248, 113, 113, 0.9), 0 0 10px rgba(248, 113, 113, 0.24);
+}
+
+.dark button[data-btn-tone="danger"]:not(:disabled):hover {
+  box-shadow: 0 0 0 2px rgba(252, 165, 165, 1), 0 0 14px rgba(248, 113, 113, 0.4);
+}
+
+button:not([data-no-btn-highlight="true"]):focus-visible,
+a[data-action-btn="true"]:focus-visible {
+  outline: 2px solid #0086bf;
+  outline-offset: 2px;
+}
+
+.dark button:not([data-no-btn-highlight="true"]):focus-visible,
+.dark a[data-action-btn="true"]:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-credit-shimmer {
     animation: none;
